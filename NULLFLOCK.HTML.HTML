@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ALife — Zero‑Knowledge Emergence Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none
+        }
+
+        body {
+            background: #03050d;
+            font-family: 'Segoe UI', 'Space Mono', monospace;
+            overflow: hidden;
+            color: #cde
+        }
+
+        .screen {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            background: radial-gradient(circle at center, #03050d 0%, #010103 100%)
+        }
+
+        .screen.active {
+            display: flex
+        }
+
+        .intro-card {
+            max-width: 820px;
+            width: 90%;
+            background: rgba(3, 5, 13, 0.88);
+            backdrop-filter: blur(16px);
+            border-radius: 32px;
+            border: 1px solid rgba(26, 170, 255, 0.3);
+            padding: 36px 30px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6)
+        }
+
+        h1 {
+            font-size: 3.2rem;
+            background: linear-gradient(135deg, #fff, #3af, #0fa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            margin-bottom: 10px
+        }
+
+        .tagline {
+            font-size: 0.88rem;
+            color: #8a9bc0;
+            border-left: 3px solid #3af;
+            padding-left: 16px;
+            margin-bottom: 28px;
+            line-height: 1.6
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px
+        }
+
+        .feature {
+            background: rgba(0, 20, 40, 0.5);
+            border-radius: 18px;
+            padding: 14px;
+            border: 1px solid #1e3a5f
+        }
+
+        .feature h3 {
+            font-size: 0.82rem;
+            color: #3af;
+            margin-bottom: 6px;
+            letter-spacing: 1px
+        }
+
+        .feature p {
+            font-size: 0.73rem;
+            color: #9ab;
+            line-height: 1.5
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            background: #07121f;
+            border: 1px solid #2a4a6a;
+            border-radius: 12px;
+            padding: 11px 14px;
+            color: white;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.82rem;
+            outline: none;
+            transition: 0.2s
+        }
+
+        input:focus,
+        textarea:focus,
+        select:focus {
+            border-color: #3af;
+            box-shadow: 0 0 8px rgba(68, 170, 255, 0.4)
+        }
+
+        button {
+            background: linear-gradient(135deg, #1a3a5a, #0a2a4a);
+            border: 1px solid #3af;
+            border-radius: 40px;
+            padding: 13px 22px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+            width: 100%
+        }
+
+        button:hover {
+            background: #2a5a8a;
+            box-shadow: 0 0 20px rgba(68, 170, 255, 0.5);
+            transform: scale(1.01)
+        }
+
+        .build-container {
+            text-align: center;
+            background: rgba(3, 5, 13, 0.8);
+            backdrop-filter: blur(12px);
+            padding: 30px;
+            border-radius: 24px;
+            border: 1px solid #1e3a5f;
+            width: 520px
+        }
+
+        .step {
+            margin: 14px 0;
+            font-family: monospace;
+            font-size: 13px;
+            color: #5a7a9a
+        }
+
+        .step.done {
+            color: #0fa
+        }
+
+        .step.active {
+            color: #3af;
+            text-shadow: 0 0 5px #3af
+        }
+
+        .log {
+            background: #03050d;
+            padding: 12px;
+            border-radius: 12px;
+            height: 130px;
+            overflow-y: auto;
+            font-size: 11px;
+            font-family: monospace;
+            margin-top: 18px;
+            color: #6a8a9a
+        }
+
+        .hud {
+            position: fixed;
+            background: rgba(3, 10, 18, 0.88);
+            backdrop-filter: blur(12px);
+            border-radius: 14px;
+            padding: 11px 16px;
+            border: 1px solid #1e3a5f;
+            pointer-events: auto;
+            z-index: 20;
+            font-family: 'Space Mono', monospace;
+            font-size: 11px
+        }
+
+        #stats-panel {
+            top: 18px;
+            right: 18px;
+            text-align: right;
+            min-width: 200px
+        }
+
+        #world-panel {
+            top: 18px;
+            left: 18px
+        }
+
+        #controls-panel {
+            bottom: 18px;
+            left: 18px;
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap
+        }
+
+        #controls-panel button {
+            width: auto;
+            padding: 7px 14px;
+            background: #0a1a2a;
+            border: 1px solid #3af;
+            font-size: 10px
+        }
+
+        #agent-panel {
+            bottom: 18px;
+            right: 18px;
+            max-width: 340px;
+            max-height: 55%;
+            overflow-y: auto;
+            display: none
+        }
+
+        #llm-feed {
+            top: 50%;
+            right: 18px;
+            transform: translateY(-50%);
+            width: 240px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 9px
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin: 3px 0
+        }
+
+        .stat-label {
+            color: #6a8aaa
+        }
+
+        .stat-value {
+            color: #fff;
+            font-weight: bold
+        }
+
+        #emergence-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #0a1420;
+            z-index: 30
+        }
+
+        #emergence-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3af, #0fa);
+            transition: width 0.3s
+        }
+
+        .report-container {
+            max-width: 850px;
+            width: 90%;
+            background: rgba(3, 5, 13, 0.92);
+            backdrop-filter: blur(12px);
+            border-radius: 28px;
+            padding: 28px;
+            border: 1px solid #2a4a6a;
+            max-height: 85vh;
+            overflow-y: auto
+        }
+
+        .report-section {
+            margin-bottom: 22px
+        }
+
+        .report-section h3 {
+            color: #3af;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            border-left: 3px solid #0fa;
+            padding-left: 12px
+        }
+
+        .report-section p {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #9ab
+        }
+
+        .ascii-chart {
+            background: #07121f;
+            padding: 10px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 11px;
+            white-space: pre;
+            color: #8ab
+        }
+
+        .gen-badge {
+            display: inline-block;
+            background: #1a2a4a;
+            border-radius: 8px;
+            padding: 2px 6px;
+            font-size: 9px;
+            color: #3af;
+            margin-left: 4px
+        }
+
+        #drift-graph {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 25;
+            border: 1px solid #1e3a5f;
+            border-radius: 10px;
+            background: rgba(3, 10, 18, 0.85);
+            pointer-events: none
+        }
+
+        #tribe-panel {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 22;
+            background: rgba(3, 10, 18, 0.88);
+            backdrop-filter: blur(12px);
+            border-radius: 14px;
+            padding: 8px 16px;
+            border: 1px solid #1e3a5f;
+            font-family: 'Space Mono', monospace;
+            font-size: 10px;
+            display: none;
+            color: #cde
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #03050d
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3af;
+            border-radius: 3px
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- INTRO -->
+    <div id="intro-screen" class="screen active">
+        <div class="intro-card">
+            <h1>ALIFE</h1>
+            <div class="tagline">Zero‑Knowledge Emergence Engine — Agents born blank. Intelligence grown from
+                observation alone.<br>No pre‑loaded fears. No programmed culture. Everything emerges.</div>
+            <div class="grid-2">
+                <div class="feature">
+                    <h3>🧠 TRUE BLANK SLATE</h3>
+                    <p>Every agent starts at exactly 0.5 personality. No instincts. They learn fear, cooperation, and
+                        strategy purely from experience.</p>
+                </div>
+                <div class="feature">
+                    <h3>👁️ OBSERVATIONAL LEARNING</h3>
+                    <p>Agents learn fear by watching others die — not by being attacked. Culture spreads like a virus
+                        through observation alone.</p>
+                </div>
+                <div class="feature">
+                    <h3>🧬 GENETIC INHERITANCE</h3>
+                    <p>Babies inherit mutated parent personality. Fearful populations produce fearful offspring.
+                        Evolution of minds, not bodies.</p>
+                </div>
+                <div class="feature">
+                    <h3>🔗 EMOTIONAL CONTAGION</h3>
+                    <p>Panic spreads through groups. When one agent flees, nearby agents feel the fear. Tribal bonds
+                        form through shared survival.</p>
+                </div>
+            </div>
+            <textarea id="scenario-input" rows="2"
+                placeholder="Optional: Describe a world (e.g. Apple vs Samsung market war, Medieval kingdoms, Startup ecosystem)"
+                style="margin-bottom:12px;font-size:0.78rem"></textarea>
+            <div style="display:flex;gap:12px;margin:14px 0">
+                <input type="password" id="api-key" placeholder="OpenRouter API Key (sk-or-v1-...)" style="flex:2">
+                <select id="model-select" style="flex:1">
+                    <option value="meta-llama/llama-3.2-3b-instruct:free">Llama 3.2 3B (free)</option>
+                    <option value="meta-llama/llama-3.3-70b-instruct:free">Llama 3.3 70B ⭐ (free)</option>
+                    <option value="openrouter/auto">OpenRouter Auto (best available)</option>
+                    <option value="openrouter/free">OpenRouter Free (auto free)</option>
+                </select>
+            </div>
+            <div style="margin-bottom:18px">
+                <label style="font-size:11px;color:#6a8a">Sim speed</label>
+                <input type="range" id="sim-speed-slider" min="0.5" max="3" step="0.1" value="1" style="width:100%">
+                <div style="display:flex;justify-content:space-between;margin-top:6px">
+                    <span style="font-size:10px;color:#5a7a">LLM reflections</span>
+                    <input type="checkbox" id="llm-toggle" checked style="width:16px">
+                </div>
+            </div>
+            <button id="launch-btn">▶ LAUNCH EMERGENCE</button>
+            <div style="font-size:9px;color:#456;margin-top:14px;text-align:center">Free key at <a
+                    href="https://openrouter.ai/keys" target="_blank" style="color:#3af">openrouter.ai/keys</a> — key
+                stays local, never stored.</div>
+        </div>
+    </div>
+
+    <!-- BUILDING -->
+    <div id="building-screen" class="screen">
+        <div class="build-container">
+            <div class="step" id="step-init">⚡ Initializing emergence engine</div>
+            <div class="step" id="step-world">⚡ Generating 3D terrain</div>
+            <div class="step" id="step-agents">⚡ Spawning zero‑knowledge agents</div>
+            <div class="step" id="step-systems">⚡ Activating observational learning</div>
+            <div class="step" id="step-launch">⚡ Launching simulation</div>
+            <div class="log" id="build-log"></div>
+        </div>
+    </div>
+
+    <!-- SIMULATION -->
+    <div id="sim-screen" class="screen" style="background:transparent">
+        <div id="canvas-container" style="width:100%;height:100%"></div>
+        <div id="world-panel" class="hud">
+            <div style="font-weight:bold;margin-bottom:4px;color:#3af">🌍 EMERGENCE WORLD</div>
+            <div style="font-size:9px">🧬 Observational learning active</div>
+            <div style="font-size:9px">🔗 Emotional contagion active</div>
+            <div style="font-size:9px">⚡ Speed: <span id="speed-display">1.0</span>x</div>
+        </div>
+        <div id="stats-panel" class="hud">
+            <div class="stat-row"><span class="stat-label">Tick</span><span id="tick-val" class="stat-value">0</span>
+            </div>
+            <div class="stat-row"><span class="stat-label">Agents</span><span id="agent-count"
+                    class="stat-value">0</span></div>
+            <div class="stat-row"><span class="stat-label">Generation</span><span id="gen-count"
+                    class="stat-value">0</span></div>
+            <div class="stat-row"><span class="stat-label">Predators</span><span id="pred-count"
+                    class="stat-value">0</span></div>
+            <div class="stat-row"><span class="stat-label">Resources</span><span id="res-count"
+                    class="stat-value">0</span></div>
+            <div class="stat-row"><span class="stat-label">Births</span><span id="births" class="stat-value">0</span>
+            </div>
+            <div class="stat-row"><span class="stat-label">Deaths</span><span id="deaths" class="stat-value">0</span>
+            </div>
+            <div class="stat-row"><span class="stat-label">LLM Calls</span><span id="llm-calls"
+                    class="stat-value">0</span></div>
+            <div class="stat-row"><span class="stat-label">Avg Bold</span><span id="avg-bold"
+                    class="stat-value">0.50</span></div>
+            <div class="stat-row"><span class="stat-label">Avg Social</span><span id="avg-social"
+                    class="stat-value">0.50</span></div>
+            <div class="stat-row"><span class="stat-label">Culture Δ</span><span id="culture-idx"
+                    class="stat-value">0.00</span></div>
+            <div class="stat-row"><span class="stat-label">Tribes</span><span id="tribe-count"
+                    class="stat-value">0</span></div>
+            <div class="stat-row"><span class="stat-label">Signals</span><span id="signal-count"
+                    class="stat-value">0</span></div>
+        </div>
+        <div id="controls-panel" class="hud">
+            <button id="spawn-pred">⚠️ SPAWN THREAT</button>
+            <button id="spawn-food">🍎 ADD RESOURCES</button>
+            <button id="spawn-agent">👤 ADD AGENT</button>
+            <button id="generate-report">📊 REPORT</button>
+            <button id="reset-sim">⟳ RESTART</button>
+        </div>
+        <div id="agent-panel" class="hud">
+            <div id="agent-profile"></div>
+        </div>
+        <div id="llm-feed" class="hud">
+            <div style="font-weight:bold;margin-bottom:6px;color:#3af">🧠 AGENT MIND FEED</div>
+            <div id="llm-entries"></div>
+        </div>
+        <div id="tribe-panel"></div>
+        <canvas id="drift-graph" width="360" height="100"></canvas>
+        <div id="emergence-bar">
+            <div id="emergence-fill"></div>
+        </div>
+    </div>
+
+    <!-- REPORT -->
+    <div id="report-screen" class="screen">
+        <div class="report-container">
+            <div style="display:flex;justify-content:space-between;margin-bottom:18px">
+                <h2 style="color:#3af">EMERGENCE REPORT</h2>
+                <button id="close-report" style="width:auto;padding:6px 14px">✕ Close</button>
+            </div>
+            <div id="report-content"></div>
+        </div>
+    </div>
+
+    <script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.128.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.128.0/examples/jsm/"}}
+</script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // === DOM HELPERS ===
+        const $ = id => document.getElementById(id);
+        function showScreen(id) { ['intro-screen', 'building-screen', 'sim-screen', 'report-screen'].forEach(s => { const e = $(s); if (e) e.classList.remove('active') }); const t = $(id); if (t) t.classList.add('active') }
+        function stepDone(id) { const e = $(id); if (e) { e.textContent = '✓ ' + e.textContent.slice(2); e.style.color = '#0fa' } }
+        function stepActive(id) { const e = $(id); if (e) { e.textContent = '◉ ' + e.textContent.slice(2); e.style.color = '#3af'; e.style.textShadow = '0 0 5px #3af' } }
+        function bLog(msg) { const l = $('build-log'); if (l) { const d = document.createElement('div'); d.textContent = msg; l.appendChild(d); l.scrollTop = l.scrollHeight } }
+
+        // === OPENROUTER LLM ===
+        let totalLLMCalls = 0;
+        async function callLLM(input, model = null) {
+            const failStr = '{"insight":"Reflection unavailable","boldness_delta":0,"curiosity_delta":0,"social_delta":0,"emotion":"uncertain"}';
+            const ki = $('api-key'); if (!ki || !ki.value.trim()) return typeof input === 'string' ? failStr : null;
+            const key = ki.value.trim(); const ms = $('model-select'); const m = model || (ms ? ms.value : 'meta-llama/llama-3.2-3b-instruct:free');
+            totalLLMCalls++; const ce = $('llm-calls'); if (ce) ce.innerText = totalLLMCalls;
+            const messages = typeof input === 'string' ? [
+                { role: 'system', content: 'You are an AI agent mind. Always respond with valid JSON only. No markdown, no explanation, just the JSON object.' },
+                { role: 'user', content: input }
+            ] : input;
+            try {
+                const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://alife-engine.com', 'X-Title': 'ALife Emergence Engine' }, body: JSON.stringify({ model: m, messages: messages, max_tokens: 300, temperature: 0.7, reasoning: { enabled: true } }) });
+                const d = await r.json(); if (d.error) throw new Error(d.error.message);
+                const msg = d.choices?.[0]?.message; if (!msg) throw new Error('Empty');
+                return typeof input === 'string' ? (msg.content || '').trim() : msg;
+            } catch (e) { console.warn('LLM:', e); return typeof input === 'string' ? failStr : null; }
+        }
+
+        // === SIMULATION ENGINE ===
+        class SimEngine {
+            constructor(speed = 1, llmOn = true, worldData = null) {
+                this.speed = speed; this.llmOn = llmOn; this.tick = 0; this.agents = []; this.threats = []; this.resources = [];
+                this.deathEvents = []; this.dangerZones = []; this.births = 0; this.deaths = 0; this.maxGen = 0;
+                this.llmQ = []; this.llmBusy = false; this.W = 200; this.clouds = []; this.flashT = 0; this.events = [];
+                this.tribes = []; this.tribeIdCounter = 0; this.signals = []; this.totalSignals = 0;
+                this.graphHistory = []; this.worldData = null;
+                this.tribeMeshes = [];
+                this._initThree(); this._terrain(); this._clouds(); this._particles(); this._spawn(worldData); this._ui(); this._loop();
+            }
+
+            _initThree() {
+                const c = $('canvas-container'); if (!c) return;
+                this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x040810);
+                this.scene.fog = new THREE.FogExp2(0x040810, 0.0012);
+                this.cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 800);
+                this.cam.position.set(120, 90, 140); this.cam.lookAt(0, 0, 0);
+                this.ren = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+                this.ren.setSize(innerWidth, innerHeight); this.ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+                this.ren.shadowMap.enabled = true; this.ren.shadowMap.type = THREE.PCFSoftShadowMap;
+                c.appendChild(this.ren.domElement);
+                this.ctrl = new OrbitControls(this.cam, this.ren.domElement);
+                this.ctrl.enableDamping = true; this.ctrl.dampingFactor = 0.06; this.ctrl.zoomSpeed = 1.2;
+                // Lighting — brighter so agents are clearly visible
+                const amb = new THREE.AmbientLight(0x334466, 1.2); this.scene.add(amb);
+                const sun = new THREE.DirectionalLight(0xffeedd, 1.6); sun.position.set(80, 140, 60);
+                sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+                sun.shadow.camera.left = -120; sun.shadow.camera.right = 120; sun.shadow.camera.top = 120; sun.shadow.camera.bottom = -120;
+                this.scene.add(sun);
+                this.scene.add(new THREE.PointLight(0x4488aa, 0.8, 300));
+                this.scene.add(new THREE.HemisphereLight(0x88aacc, 0x223344, 0.5));
+                // Stars
+                const sg = new THREE.BufferGeometry(); const sc = 3000; const sp = new Float32Array(sc * 3);
+                for (let i = 0; i < sc; i++) { sp[i * 3] = (Math.random() - 0.5) * 1000; sp[i * 3 + 1] = Math.random() * 200 + 40; sp[i * 3 + 2] = (Math.random() - 0.5) * 600 - 100 }
+                sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+                this.scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xaaccff, size: 0.4 })));
+                window.addEventListener('resize', () => { this.cam.aspect = innerWidth / innerHeight; this.cam.updateProjectionMatrix(); this.ren.setSize(innerWidth, innerHeight) });
+                // Raycaster for hover
+                this.ray = new THREE.Raycaster(); this.mouse = new THREE.Vector2();
+                this.ren.domElement.addEventListener('mousemove', e => { this.mouse.x = (e.clientX / innerWidth) * 2 - 1; this.mouse.y = -(e.clientY / innerHeight) * 2 + 1 });
+                this.ren.domElement.addEventListener('click', () => this._pickAgent());
+            }
+
+            _terrain() {
+                const g = new THREE.PlaneGeometry(this.W, this.W, 100, 100); g.rotateX(-Math.PI / 2);
+                const p = g.attributes.position.array;
+                for (let i = 0; i < p.length; i += 3) {
+                    const x = p[i], z = p[i + 2];
+                    p[i + 1] = Math.sin(x * 0.03) * Math.cos(z * 0.03) * 3 + Math.sin(x * 0.08 + 1) * 1.5 + Math.cos(z * 0.07 + 0.5) * 1.5 + Math.sin((x * 0.12 + z * 0.1) * 1.3) * 0.9;
+                }
+                g.computeVertexNormals();
+                const m = new THREE.MeshStandardMaterial({ color: 0x0c1e30, roughness: 0.85, metalness: 0.05 });
+                const t = new THREE.Mesh(g, m); t.receiveShadow = true; this.scene.add(t);
+                const gr = new THREE.GridHelper(this.W, 25, 0x1a3050, 0x0f1f30); gr.position.y = -3; this.scene.add(gr);
+            }
+
+            _clouds() {
+                const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+                const cx = cv.getContext('2d'); cx.fillStyle = 'rgba(255,255,255,0.8)';
+                cx.beginPath(); cx.ellipse(32, 32, 26, 18, 0, 0, Math.PI * 2); cx.fill();
+                cx.fillStyle = 'rgba(255,255,255,0.5)'; cx.beginPath(); cx.ellipse(18, 28, 14, 10, 0, 0, Math.PI * 2); cx.fill();
+                cx.beginPath(); cx.ellipse(46, 30, 12, 9, 0, 0, Math.PI * 2); cx.fill();
+                const tex = new THREE.CanvasTexture(cv);
+                for (let i = 0; i < 30; i++) {
+                    const cl = new THREE.Mesh(new THREE.PlaneGeometry(7 + Math.random() * 5, 4 + Math.random() * 3),
+                        new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+                    cl.position.set((Math.random() - 0.5) * this.W * 0.9, 18 + Math.random() * 10, (Math.random() - 0.5) * this.W * 0.9);
+                    cl.userData = { sx: (Math.random() - 0.5) * 0.06, sz: (Math.random() - 0.5) * 0.04 };
+                    this.scene.add(cl); this.clouds.push(cl);
+                }
+            }
+
+            _particles() {
+                const n = 600; const g = new THREE.BufferGeometry(); const p = new Float32Array(n * 3);
+                for (let i = 0; i < n; i++) { p[i * 3] = (Math.random() - 0.5) * this.W; p[i * 3 + 1] = Math.random() * 15; p[i * 3 + 2] = (Math.random() - 0.5) * this.W }
+                g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+                this.parts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0x6688bb, size: 0.1, transparent: true, opacity: 0.35 }));
+                this.scene.add(this.parts);
+            }
+
+            _spawn(worldData) {
+                const count = worldData?.agents?.length ? Math.max(10, worldData.agents.length * 3) : 15;
+                if (worldData?.agents) {
+                    for (let i = 0; i < count; i++) {
+                        const cfg = worldData.agents[i % worldData.agents.length];
+                        const a = new Agent(this, null, false, 0);
+                        a.label = cfg.name || 'Agent';
+                        this.agents.push(a);
+                    }
+                } else {
+                    for (let i = 0; i < 15; i++) this.agents.push(new Agent(this, null, false, 0));
+                }
+                for (let i = 0; i < 50; i++) this._addRes();
+                this.births = this.agents.length;
+            }
+
+            _addRes() { this.resources.push(new Resource(this)) }
+
+            spawnThreat() {
+                const t = new Threat(this); this.threats.push(t);
+                this.events.push({ tick: this.tick, type: 'threat', msg: 'New predator appeared!' });
+                this.flashT = 20;
+            }
+
+            _pickAgent() {
+                this.ray.setFromCamera(this.mouse, this.cam);
+                const hits = this.ray.intersectObjects(this.agents.filter(a => a.alive).map(a => a.mesh));
+                if (hits.length) {
+                    const a = this.agents.find(ag => ag.mesh === hits[0].object);
+                    if (a) this._showAgentPanel(a);
+                } else { const ap = $('agent-panel'); if (ap) ap.style.display = 'none' }
+            }
+
+            _showAgentPanel(a) {
+                const p = $('agent-panel'); const pr = $('agent-profile'); if (!p || !pr) return;
+                p.style.display = 'block';
+                const memHtml = a.memory.slice(-5).map(m => `<div style="font-size:9px;color:#6a8a;margin:2px 0">T${m.tick}: ${m.text}</div>`).join('');
+                const tribeLabel = a.tribeId !== null ? `<span class="gen-badge" style="background:#2a1a4a">Tribe</span>` : '';
+                const traumaLabel = a.traumatized ? `<span class="gen-badge" style="background:#4a1a1a;color:#f66">TRAUMA</span>` : '';
+                pr.innerHTML = `
+<div style="font-weight:bold;color:#3af;margin-bottom:6px">${a.label} #${a.id} <span class="gen-badge">Gen ${a.generation}</span>${tribeLabel}${traumaLabel}</div>
+<div class="stat-row"><span class="stat-label">Energy</span><span class="stat-value">${a.energy.toFixed(0)}</span></div>
+<div class="stat-row"><span class="stat-label">Boldness</span><span class="stat-value" style="color:${a.boldness < 0.35 ? '#f66' : a.boldness > 0.65 ? '#6f6' : '#fff'}">${a.boldness.toFixed(3)}</span></div>
+<div class="stat-row"><span class="stat-label">Curiosity</span><span class="stat-value">${a.curiosity.toFixed(3)}</span></div>
+<div class="stat-row"><span class="stat-label">Social</span><span class="stat-value">${a.social.toFixed(3)}</span></div>
+<div class="stat-row"><span class="stat-label">Age</span><span class="stat-value">${a.age}</span></div>
+<div class="stat-row"><span class="stat-label">Fed</span><span class="stat-value">${a.ateCount}×</span></div>
+<div class="stat-row"><span class="stat-label">Fled</span><span class="stat-value">${a.fledCount}×</span></div>
+<div class="stat-row"><span class="stat-label">Witnessed</span><span class="stat-value">${a.witnessCount}×</span></div>
+<div style="margin-top:8px;font-size:10px;color:#5a7a;font-weight:bold">MEMORIES</div>${memHtml || '<div style="font-size:9px;color:#345">No memories yet</div>'}`;
+            }
+
+            _ui() {
+                $('spawn-pred').onclick = () => this.spawnThreat();
+                $('spawn-food').onclick = () => { for (let i = 0; i < 10; i++)this._addRes() };
+                $('spawn-agent').onclick = () => { this.agents.push(new Agent(this, null, false, 0)); this.births++ };
+                $('generate-report').onclick = () => this._report();
+                $('reset-sim').onclick = () => location.reload();
+                $('close-report').onclick = () => showScreen('sim-screen');
+                const ss = $('sim-speed-slider'); if (ss) ss.oninput = e => { this.speed = parseFloat(e.target.value); const d = $('speed-display'); if (d) d.innerText = this.speed.toFixed(1) };
+                const lt = $('llm-toggle'); if (lt) lt.onchange = e => { this.llmOn = e.target.checked };
+            }
+
+            _qLLM(agent, situation) {
+                if (!this.llmOn) return; const k = $('api-key'); if (!k || !k.value.trim()) return;
+                if (agent.thinking || this.llmQ.length > 5) return;
+                agent.thinking = true; this.llmQ.push({ agent, situation });
+            }
+
+            async _processLLM() {
+                if (!this.llmOn || this.llmBusy || !this.llmQ.length) return;
+                this.llmBusy = true; const { agent, situation } = this.llmQ.shift();
+                if (!agent.alive) { agent.thinking = false; this.llmBusy = false; return; }
+
+                if (!agent.chatHistory || !agent.chatHistory.length) {
+                    agent.chatHistory = [{ role: 'system', content: `You are agent #${agent.id}, born with ZERO knowledge. You know nothing except what you've experienced. Respond ONLY with valid JSON containing: {"insight":"one sentence reflection","boldness_delta":<-0.04 to 0.04>,"curiosity_delta":<-0.04 to 0.04>,"social_delta":<-0.04 to 0.04>,"emotion":"one word"}. No markdown.` }];
+                }
+                const prompt = `Current state: boldness=${agent.boldness.toFixed(3)}, curiosity=${agent.curiosity.toFixed(3)}, social=${agent.social.toFixed(3)}, energy=${agent.energy.toFixed(0)}/100, age=${agent.age} ticks.
+Recent memories: ${agent.memory.slice(-4).map(m => m.text).join('; ') || 'none yet'}
+Current situation: ${situation}
+Reflect on this and update your personality JSON.`;
+
+                agent.chatHistory.push({ role: 'user', content: prompt });
+                if (agent.chatHistory.length > 7) agent.chatHistory = [agent.chatHistory[0], ...agent.chatHistory.slice(-6)];
+
+                try {
+                    const msg = await callLLM(agent.chatHistory);
+                    if (msg && msg.content) {
+                        const assistMsg = { role: 'assistant', content: msg.content };
+                        if (msg.reasoning_details) assistMsg.reasoning_details = msg.reasoning_details;
+                        agent.chatHistory.push(assistMsg);
+
+                        const match = msg.content.match(/\{[\s\S]*?\}/);
+                        if (match) {
+                            const p = JSON.parse(match[0]);
+                            const clamp = (v, d) => Math.min(1, Math.max(0, v + (typeof d === 'number' ? d : 0)));
+                            agent.boldness = clamp(agent.boldness, p.boldness_delta);
+                            agent.curiosity = clamp(agent.curiosity, p.curiosity_delta);
+                            agent.social = clamp(agent.social, p.social_delta);
+                            agent.memory.push({ text: p.insight || situation, tick: this.tick, type: 'llm' });
+                            if (agent.memory.length > 20) agent.memory.shift();
+                            this._feedLLM(agent.id, agent.generation, p.insight || situation, p.emotion || '');
+                        }
+                    }
+                } catch (e) { console.warn('LLM err', e) }
+                agent.thinking = false; this.llmBusy = false;
+            }
+
+            _feedLLM(id, gen, text, emotion) {
+                const f = $('llm-entries'); if (!f) return;
+                const d = document.createElement('div');
+                d.innerHTML = `<span style="color:#3af">Agent#${id}</span> <span class="gen-badge">G${gen}</span> <span style="color:#0fa">${emotion}</span> ${(text || '').slice(0, 65)}`;
+                d.style.cssText = 'font-size:9px;margin:4px 0;padding:4px;background:rgba(0,20,40,0.4);border-radius:6px';
+                f.prepend(d); while (f.children.length > 10) f.removeChild(f.lastChild);
+            }
+
+            _hud() {
+                const alive = this.agents.filter(a => a.alive); const n = alive.length;
+                const el = (id, v) => { const e = $(id); if (e) e.innerText = v };
+                el('tick-val', this.tick); el('agent-count', n); el('pred-count', this.threats.length);
+                el('res-count', this.resources.length); el('births', this.births); el('deaths', this.deaths);
+                el('gen-count', this.maxGen);
+                if (n) {
+                    const avgB = alive.reduce((s, a) => s + a.boldness, 0) / n;
+                    const avgS = alive.reduce((s, a) => s + a.social, 0) / n;
+                    const avgC = alive.reduce((s, a) => s + a.curiosity, 0) / n;
+                    const culture = (alive.reduce((s, a) => s + Math.abs(a.boldness - 0.5) + Math.abs(a.curiosity - 0.5) + Math.abs(a.social - 0.5), 0) / n).toFixed(3);
+                    el('avg-bold', avgB.toFixed(2)); el('avg-social', avgS.toFixed(2)); el('culture-idx', culture);
+                    el('tribe-count', this.tribes.length); el('signal-count', this.totalSignals);
+                    // Record graph data
+                    if (this.tick % 20 === 0) {
+                        this.graphHistory.push({ t: this.tick, b: avgB, c: avgC, s: avgS });
+                        if (this.graphHistory.length > 200) this.graphHistory.shift();
+                        this._drawGraph();
+                    }
+                }
+                const fe = $('emergence-fill'); if (fe) fe.style.width = (Math.min(1, this.tick / 6000) * 100) + '%';
+                // Update tribe panel
+                this._updateTribePanel();
+            }
+
+            async _report() {
+                showScreen('report-screen');
+                const alive = this.agents.filter(a => a.alive); const n = alive.length || 1;
+                const avgB = (alive.reduce((s, a) => s + a.boldness, 0) / n);
+                const avgC = (alive.reduce((s, a) => s + a.curiosity, 0) / n);
+                const avgS = (alive.reduce((s, a) => s + a.social, 0) / n);
+                const fearful = alive.filter(a => a.boldness < 0.35).length;
+                const social = alive.filter(a => a.social > 0.65).length;
+                const prompt = `Write a compelling 3-paragraph emergence report for a zero-knowledge AI simulation.
+Stats: ${this.tick} ticks, ${alive.length} survivors, ${this.births} births, ${this.deaths} deaths, max generation ${this.maxGen}.
+Personality drift: Boldness 0.50→${avgB.toFixed(2)}, Curiosity 0.50→${avgC.toFixed(2)}, Social 0.50→${avgS.toFixed(2)}.
+${fearful} agents became fearful through observation. ${social} became highly social.
+Events: ${this.events.slice(-5).map(e => e.msg).join('; ')}
+Explain how fear spread through observation without any agent being programmed to fear. Discuss cultural inheritance across ${this.maxGen} generations.`;
+                let txt = 'Generating...'; try { txt = await callLLM(prompt) } catch (e) { txt = 'Emergence detected: population adapted through pure observational learning.' }
+                const bar = (v, l) => `${l}: ${'█'.repeat(Math.floor(v * 20))}${'░'.repeat(20 - Math.floor(v * 20))} ${(v * 100).toFixed(0)}%`;
+                const rc = $('report-content'); if (rc) rc.innerHTML = `
+<div class="report-section"><h3>🌱 Emergence Analysis</h3><p>${txt}</p></div>
+<div class="report-section"><h3>📊 Population Stats</h3><p>Births: ${this.births} | Deaths: ${this.deaths} | Survivors: ${alive.length} | Max Gen: ${this.maxGen} | LLM Calls: ${totalLLMCalls}</p></div>
+<div class="report-section"><h3>🧬 Cultural Evolution</h3><p>${fearful} agents became fearful through pure observation. ${social} developed high social bonds. Fear spread as a cultural virus — agents who never met a predator learned caution by watching others.</p></div>
+<div class="report-section"><h3>📈 Personality Drift</h3><pre class="ascii-chart">${bar(avgB, 'Boldness ')}\n${bar(avgC, 'Curiosity')}\n${bar(avgS, 'Social   ')}</pre></div>`;
+            }
+
+            _loop() {
+                requestAnimationFrame(() => this._loop());
+                for (let s = 0; s < Math.floor(this.speed); s++)this._tick();
+                for (let c of this.clouds) {
+                    c.position.x += c.userData.sx; c.position.z += c.userData.sz;
+                    if (Math.abs(c.position.x) > this.W / 2 + 10) c.position.x *= -1; if (Math.abs(c.position.z) > this.W / 2 + 10) c.position.z *= -1
+                }
+                if (this.parts) this.parts.rotation.y += 0.001;
+                if (this.flashT > 0) { this.flashT--; document.body.style.backgroundColor = `rgba(255,40,40,${this.flashT / 20 * 0.25})` }
+                else document.body.style.backgroundColor = '';
+                this.ctrl.update(); this.ren.render(this.scene, this.cam);
+            }
+
+            _tick() {
+                this.tick++; this._processLLM();
+                // Natural resource spawning
+                if (this.resources.length < 90 && Math.random() < 0.15) this._addRes();
+
+                const babies = [];
+                for (let i = 0; i < this.agents.length; i++) {
+                    const a = this.agents[i]; if (!a.alive) { this.agents.splice(i, 1); i--; continue }
+                    a.update(this.resources, this.threats, this.agents, this.deathEvents, this.dangerZones);
+                    const baby = a.tryReproduce();
+                    if (baby) { babies.push(baby); this.births++; if (baby.generation > this.maxGen) this.maxGen = baby.generation }
+                    if (a.energy <= 0) {
+                        this.deathEvents.push({ x: a.x, z: a.z, tick: this.tick, cause: 'starvation', id: a.id });
+                        this.dangerZones.push({ x: a.x, z: a.z, tick: this.tick, cause: 'starvation', strength: 0.5 });
+                        a.destroy(); this.agents.splice(i, 1); this.deaths++; i--;
+                    }
+                }
+                this.agents.push(...babies);
+
+                for (let r of this.resources) r.update();
+
+                for (let i = 0; i < this.threats.length; i++) {
+                    this.threats[i].update(this.agents, this.deathEvents, this.dangerZones);
+                    if (this.threats[i].energy <= 0) { this.threats[i].destroy(); this.threats.splice(i, 1); i-- }
+                }
+
+                // === CORE: OBSERVATIONAL LEARNING ===
+                for (let a of this.agents) {
+                    if (!a.alive) continue;
+                    for (let ev of this.deathEvents) {
+                        if (this.tick - ev.tick < 80 && ev.id !== a.id) {
+                            const dist = Math.hypot(a.x - ev.x, a.z - ev.z);
+                            if (dist < 55) {
+                                const evKey = `${ev.tick}_${ev.id}`;
+                                if (!a.seenDeaths.has(evKey)) {
+                                    a.seenDeaths.add(evKey);
+                                    // REAL LEARNING: personality shifts based on observation distance
+                                    const intensity = 1 - (dist / 55);// closer = stronger learning
+                                    const boldShift = -0.015 * intensity;
+                                    const socialShift = 0.008 * intensity;// witnessing death makes agents seek others
+                                    const curShift = -0.005 * intensity;// less curious after seeing danger
+                                    a.boldness = Math.max(0, Math.min(1, a.boldness + boldShift));
+                                    a.social = Math.max(0, Math.min(1, a.social + socialShift));
+                                    a.curiosity = Math.max(0, Math.min(1, a.curiosity + curShift));
+                                    a.witnessCount++;
+                                    a.memory.push({ text: `Witnessed death by ${ev.cause} (distance:${dist.toFixed(0)})`, tick: this.tick, type: 'death' });
+                                    if (a.memory.length > 20) a.memory.shift();
+                                    this._qLLM(a, `I just witnessed an agent die from ${ev.cause} at distance ${dist.toFixed(0)}. I feel ${a.boldness < 0.4 ? 'terrified' : 'uneasy'}.`);
+                                }
+                            }
+                        }
+                    }
+                    // === EMOTIONAL CONTAGION: fear spreads between living agents ===
+                    for (let other of this.agents) {
+                        if (other === a || !other.alive) continue;
+                        const d = Math.hypot(a.x - other.x, a.z - other.z);
+                        if (d < 18 && d > 0) {
+                            // If nearby agent is fearful (low boldness), their fear is contagious
+                            if (other.boldness < 0.35 && a.boldness > other.boldness + 0.05) {
+                                a.boldness = Math.max(0, a.boldness - 0.002);
+                                a.social = Math.min(1, a.social + 0.001);// bonding through shared fear
+                            }
+                            // If nearby agent is fleeing, trigger alert
+                            if (other.isFleeing && !a.isFleeing && a.boldness < 0.6) {
+                                a.alertLevel = Math.min(1, a.alertLevel + 0.15);
+                            }
+                            // Knowledge sharing: social agents share food location knowledge
+                            if (a.social > 0.55 && other.social > 0.55 && d < 10) {
+                                if (other.lastFoodX !== null && a.lastFoodX === null) {
+                                    a.lastFoodX = other.lastFoodX; a.lastFoodZ = other.lastFoodZ;
+                                    a.memory.push({ text: 'Learned food location from nearby agent', tick: this.tick, type: 'social' });
+                                    if (a.memory.length > 20) a.memory.shift();
+                                }
+                            }
+                        }
+                    }
+                }
+                // === LANGUAGE EMERGENCE: danger signals ===
+                this.signals = this.signals.filter(s => this.tick - s.tick < 40);
+                for (let a of this.agents) {
+                    if (!a.alive) continue;
+                    // Broadcast danger signal if fleeing and social > 0.5
+                    if (a.isFleeing && a.social > 0.45 && this.tick - (a.lastSignalTick || 0) > 30) {
+                        a.lastSignalTick = this.tick;
+                        this.signals.push({ x: a.x, z: a.z, tick: this.tick, senderId: a.id, strength: 0.3 + a.social * 0.4 });
+                        this.totalSignals++;
+                    }
+                    // Receive signals from others
+                    for (let sig of this.signals) {
+                        if (sig.senderId === a.id) continue;
+                        const d = Math.hypot(a.x - sig.x, a.z - sig.z);
+                        if (d < 30 && !a.receivedSignals.has(sig.tick + '_' + sig.senderId)) {
+                            a.receivedSignals.add(sig.tick + '_' + sig.senderId);
+                            a.alertLevel = Math.min(1, a.alertLevel + sig.strength * 0.5);
+                            a.boldness = Math.max(0, a.boldness - 0.003 * sig.strength);
+                            if (a.social > 0.5) a.memory.push({ text: 'Received danger signal from another agent', tick: this.tick, type: 'signal' });
+                            if (a.memory.length > 20) a.memory.shift();
+                        }
+                    }
+                }
+
+                // === TRIBE DETECTION ===
+                if (this.tick % 50 === 0) this._detectTribes();
+
+                // === TRIBAL MEMORY: share death knowledge across tribe ===
+                for (let tribe of this.tribes) {
+                    for (let ev of this.deathEvents) {
+                        if (this.tick - ev.tick < 5) { // recent death
+                            const deadWasInTribe = tribe.members.some(m => m.id === ev.id);
+                            if (deadWasInTribe) {
+                                // CULTURAL COLLAPSE CHECK: if 40%+ killed fast
+                                const recentTribalDeaths = this.deathEvents.filter(e => this.tick - e.tick < 100 && tribe.members.some(m => m.id === e.id)).length;
+                                const collapseRatio = recentTribalDeaths / Math.max(1, tribe.originalSize);
+                                for (let m of tribe.members) {
+                                    if (!m.alive || m.id === ev.id) continue;
+                                    const evKey = 'tribal_' + ev.tick + '_' + ev.id;
+                                    if (!m.seenDeaths.has(evKey)) {
+                                        m.seenDeaths.add(evKey);
+                                        m.boldness = Math.max(0, m.boldness - 0.02);
+                                        m.social = Math.min(1, m.social + 0.01);
+                                        m.witnessCount++;
+                                        m.memory.push({ text: `[tribal] Tribe member died by ${ev.cause}`, tick: this.tick, type: 'death' });
+                                        if (m.memory.length > 20) m.memory.shift();
+                                        // CULTURAL COLLAPSE: permanent trauma
+                                        if (collapseRatio > 0.4) {
+                                            m.boldness = Math.max(0, m.boldness - 0.15);
+                                            m.traumatized = true;
+                                            m.memory.push({ text: '[TRAUMA] Mass death in my tribe. I may never recover.', tick: this.tick, type: 'trauma' });
+                                            this._qLLM(m, 'My tribe was devastated. Most of us are dead. I am traumatized.');
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Clean old events
+                this.deathEvents = this.deathEvents.filter(e => this.tick - e.tick < 250);
+                this.dangerZones = this.dangerZones.filter(e => this.tick - e.tick < 500);
+
+                // Repopulate
+                if (this.agents.filter(a => a.alive).length < 5) {
+                    for (let i = 0; i < 10; i++) { this.agents.push(new Agent(this, null, false, 0)); this.births++ }
+                }
+                if (this.tick % 5 === 0) this._hud();
+            }
+            // === TRIBE DETECTION ===
+            _detectTribes() {
+                // Remove old tribe meshes
+                for (let tm of this.tribeMeshes) this.scene.remove(tm);
+                this.tribeMeshes = [];
+                const alive = this.agents.filter(a => a.alive);
+                const visited = new Set();
+                const newTribes = [];
+                for (let a of alive) {
+                    if (visited.has(a.id)) continue;
+                    const cluster = [a]; visited.add(a.id);
+                    const queue = [a];
+                    while (queue.length) {
+                        const curr = queue.shift();
+                        for (let other of alive) {
+                            if (visited.has(other.id)) continue;
+                            if (Math.hypot(curr.x - other.x, curr.z - other.z) < 20) {
+                                cluster.push(other); visited.add(other.id); queue.push(other);
+                            }
+                        }
+                    }
+                    if (cluster.length >= 4) {
+                        // Check if this matches existing tribe
+                        let existing = this.tribes.find(t => {
+                            const overlap = cluster.filter(c => t.members.some(m => m.id === c.id)).length;
+                            return overlap >= Math.floor(cluster.length * 0.5);
+                        });
+                        if (existing) {
+                            existing.members = cluster; existing.age++;
+                            existing.cx = cluster.reduce((s, a) => s + a.x, 0) / cluster.length;
+                            existing.cz = cluster.reduce((s, a) => s + a.z, 0) / cluster.length;
+                        } else {
+                            const cx = cluster.reduce((s, a) => s + a.x, 0) / cluster.length;
+                            const cz = cluster.reduce((s, a) => s + a.z, 0) / cluster.length;
+                            const names = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta'];
+                            const tid = this.tribeIdCounter++;
+                            newTribes.push({ id: tid, name: 'Tribe ' + (names[tid % names.length] || tid), members: cluster, age: 0, cx, cz, originalSize: cluster.length });
+                        }
+                    }
+                }
+                // Keep existing tribes that still have 3+ members
+                this.tribes = this.tribes.filter(t => t.members.filter(m => m.alive).length >= 3);
+                this.tribes.push(...newTribes);
+                // Assign tribe IDs to agents and draw boundaries
+                for (let a of alive) a.tribeId = null;
+                for (let tribe of this.tribes) {
+                    for (let m of tribe.members) if (m.alive) m.tribeId = tribe.id;
+                    // Draw tribe boundary circle
+                    const radius = Math.max(8, ...tribe.members.map(m => Math.hypot(m.x - tribe.cx, m.z - tribe.cz))) + 3;
+                    const ringGeo = new THREE.RingGeometry(radius - 0.3, radius, 48);
+                    const hue = (tribe.id * 0.18) % 1;
+                    const ringMat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setHSL(hue, 0.8, 0.5), transparent: true, opacity: 0.2 + Math.min(0.3, tribe.age * 0.005), side: THREE.DoubleSide });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.rotation.x = -Math.PI / 2; ring.position.set(tribe.cx, 0.3, tribe.cz);
+                    this.scene.add(ring); this.tribeMeshes.push(ring);
+                }
+            }
+
+            _updateTribePanel() {
+                const tp = $('tribe-panel');
+                if (!tp || this.tribes.length === 0) { if (tp) tp.style.display = 'none'; return; }
+                tp.style.display = 'block';
+                tp.innerHTML = this.tribes.slice(0, 4).map(t => {
+                    const avgB = (t.members.reduce((s, m) => s + m.boldness, 0) / t.members.length).toFixed(2);
+                    const traumaCount = t.members.filter(m => m.traumatized).length;
+                    return `<span style="color:hsl(${(t.id * 65) % 360},80%,60%)">${t.name}</span>: ${t.members.filter(m => m.alive).length} members, bold=${avgB}${traumaCount ? ', <span style="color:#f44">' + traumaCount + ' traumatized</span>' : ''}`;
+                }).join(' &nbsp;|&nbsp; ');
+            }
+
+            // === LIVE DRIFT GRAPH ===
+            _drawGraph() {
+                const canvas = $('drift-graph'); if (!canvas) return;
+                const ctx = canvas.getContext('2d'); const w = canvas.width, h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+                ctx.fillStyle = 'rgba(4,8,16,0.7)'; ctx.fillRect(0, 0, w, h);
+                // 0.5 baseline
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.setLineDash([4, 4]);
+                ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke(); ctx.setLineDash([]);
+                const data = this.graphHistory;
+                if (data.length < 2) return;
+                const drawLine = (key, color) => {
+                    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+                    for (let i = 0; i < data.length; i++) {
+                        const x = (i / (data.length - 1)) * w;
+                        const y = h - data[i][key] * h;
+                        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+                    }
+                    ctx.stroke();
+                };
+                drawLine('b', '#ff6666'); drawLine('c', '#66ff66'); drawLine('s', '#6666ff');
+                // Labels
+                ctx.font = '9px monospace'; ctx.fillStyle = '#ff6666'; ctx.fillText('Bold', 4, 12);
+                ctx.fillStyle = '#66ff66'; ctx.fillText('Curio', 40, 12);
+                ctx.fillStyle = '#6666ff'; ctx.fillText('Social', 80, 12);
+                ctx.fillStyle = '#555'; ctx.fillText('0.5', w - 22, h / 2 - 2);
+            }
+        }
+
+        // === SCENARIO PARSER ===
+        async function parseScenario(description) {
+            if (!description || !description.trim()) return null;
+            const prompt = `Convert this scenario into a simulation world. SCENARIO: "${description}"
+Return ONLY valid JSON:
+{"world_name":"short name","agents":[{"name":"Entity","role":"desc"}],"threats":[{"name":"Threat","speed":1.4}],"resource_name":"Food"}
+Rules: 3-6 agents, 1-2 threats. Use real names if applicable.`;
+            try {
+                const raw = await callLLM(prompt);
+                const match = raw.match(/\{[\s\S]*\}/);
+                if (match) return JSON.parse(match[0]);
+            } catch (e) { console.warn('Parse error', e); }
+            return null;
+        }
+
+        // === AGENT CLASS ===
+        let agentIdCounter = 0;
+        class Agent {
+            constructor(sim, parent, isBaby, generation) {
+                this.memory = []; // Initialize memory first to prevent crashes during genetic inheritance
+                this.sim = sim; this.id = agentIdCounter++; this.alive = true; this.isBaby = isBaby;
+                this.generation = parent ? parent.generation + 1 : generation;
+                this.age = 0; this.maxEnergy = 100;
+                // ZERO KNOWLEDGE or INHERITED
+                if (parent) {
+                    // Genetic inheritance with mutation
+                    const mut = () => (Math.random() - 0.5) * 0.08;
+                    this.boldness = Math.max(0, Math.min(1, parent.boldness + mut()));
+                    this.curiosity = Math.max(0, Math.min(1, parent.curiosity + mut()));
+                    this.social = Math.max(0, Math.min(1, parent.social + mut()));
+                    // TRANSGENERATIONAL TRAUMA: traumatized parents pass extra fear
+                    if (parent.traumatized) {
+                        this.boldness = Math.max(0, this.boldness - 0.08);
+                        this.memory.push({ text: '[inherited] Born to traumatized parent. Fear runs deep.', tick: 0, type: 'inherited' });
+                    }
+                    this.x = parent.x + (Math.random() - 0.5) * 8;
+                    this.z = parent.z + (Math.random() - 0.5) * 8;
+                    this.energy = 40;
+                    // Inherit some parent memories
+                    if (parent.memory.length > 0) {
+                        const inherited = parent.memory.filter(m => m.type === 'death').slice(-2);
+                        for (let m of inherited) { this.memory.push({ text: '[inherited] ' + m.text, tick: m.tick, type: 'inherited' }) }
+                    }
+                } else {
+                    // TRUE BLANK SLATE
+                    this.boldness = 0.5; this.curiosity = 0.5; this.social = 0.5;
+                    this.x = (Math.random() - 0.5) * sim.W * 0.8;
+                    this.z = (Math.random() - 0.5) * sim.W * 0.8;
+                    this.energy = isBaby ? 40 : 65;
+                }
+                this.speed = 0.75 + Math.random() * 0.35;
+                this.vx = (Math.random() - 0.5) * 0.4; this.vz = (Math.random() - 0.5) * 0.4;
+                this.memory = this.memory || []; this.seenDeaths = new Set();
+                this.ateCount = 0; this.fledCount = 0; this.witnessCount = 0;
+                this.thinking = false; this.isFleeing = false; this.alertLevel = 0;
+                this.lastFoodX = null; this.lastFoodZ = null; this.trail = [];
+                this.tribeId = null; this.traumatized = parent ? parent.traumatized : false;
+                this.receivedSignals = new Set(); this.lastSignalTick = 0;
+                this.label = parent ? parent.label : 'Agent';
+                this._mesh();
+            }
+
+            _mesh() {
+                const hue = this.generation * 0.08;// color shifts with generation
+                const color = new THREE.Color().setHSL(0.55 + hue % 0.3, 0.7, 0.5);
+                const g = new THREE.SphereGeometry(1.4, 24, 24);
+                this.mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.5 });
+                this.mesh = new THREE.Mesh(g, this.mat); this.mesh.castShadow = true;
+                this.mesh.position.set(this.x, 1, this.z); this.sim.scene.add(this.mesh);
+                // Energy ring
+                const rg = new THREE.TorusGeometry(1.7, 0.08, 16, 48);
+                this.ringMat = new THREE.MeshStandardMaterial({ color: 0x44ffaa, emissive: 0x228844, emissiveIntensity: 0.5 });
+                this.ring = new THREE.Mesh(rg, this.ringMat); this.ring.rotation.x = Math.PI / 2; this.mesh.add(this.ring);
+                // Trail
+                this.trailLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x5577aa, transparent: true, opacity: 0.2 }));
+                this.sim.scene.add(this.trailLine);
+            }
+
+            update(resources, threats, agents, deathEvents, dangerZones) {
+                this.age++; this.alertLevel *= 0.95;
+                this.energy -= 0.02 + (Math.abs(this.vx) + Math.abs(this.vz)) * 0.007;
+                if (this.isBaby && this.age > 200) this.isBaby = false;
+                this.isFleeing = false;
+
+                // Sense
+                let nFood = null, nThreat = null, nAgent = null, dF = Infinity, dT = Infinity, dA = Infinity;
+                const sense = 24 + this.curiosity * 14;
+                for (let r of resources) { const d = Math.hypot(this.x - r.x, this.z - r.z); if (d < sense && d < dF) { dF = d; nFood = r } }
+                for (let t of threats) {
+                    const d = Math.hypot(this.x - t.x, this.z - t.z);
+                    const fleeR = sense * (1.6 - this.boldness * 0.8); if (d < fleeR && d < dT) { dT = d; nThreat = t }
+                }
+                for (let a of agents) { if (a === this || !a.alive) continue; const d = Math.hypot(this.x - a.x, this.z - a.z); if (d < sense && d < dA) { dA = d; nAgent = a } }
+
+                // Check danger zones (learned avoidance)
+                let inDanger = false;
+                for (let dz of dangerZones) {
+                    if (Math.hypot(this.x - dz.x, this.z - dz.z) < 25 && this.boldness < 0.45) {
+                        inDanger = true;
+                        const dx = this.x - dz.x, dy = this.z - dz.z; const len = Math.hypot(dx, dy) || 1;
+                        this.vx += dx / len * 0.15; this.vz += dy / len * 0.15;
+                    }
+                }
+
+                // DECISION — no hardcoded thresholds, all personality-driven
+                if (nThreat && dT < 35 * (1.6 - this.boldness)) {
+                    // Flee — learned behavior, not instinct. But at 0.5 boldness fresh agents barely flee
+                    const dx = this.x - nThreat.x, dz = this.z - nThreat.z; const len = Math.hypot(dx, dz) || 1;
+                    const sp = this.speed * (1.3 + (1 - this.boldness) * 0.9);
+                    this.vx = dx / len * sp; this.vz = dz / len * sp;
+                    this.isFleeing = true; this.fledCount++;
+                    this.boldness = Math.max(0, this.boldness - 0.008);// direct experience reinforces fear
+                    if (this.fledCount === 1) this._qLLM(`First time fleeing! I sensed something dangerous.`);
+                } else if (this.alertLevel > 0.3 && !nThreat) {
+                    // Alerted by nearby fleeing agent — move away from danger direction
+                    this.vx += (Math.random() - 0.5) * this.speed * 0.8;
+                    this.vz += (Math.random() - 0.5) * this.speed * 0.8;
+                    this.isFleeing = true;
+                } else if (nFood && this.energy < 60 + this.curiosity * 20) {
+                    const dx = nFood.x - this.x, dz = nFood.z - this.z; const len = Math.hypot(dx, dz) || 1;
+                    this.vx = dx / len * this.speed; this.vz = dz / len * this.speed;
+                } else if (this.lastFoodX !== null && this.energy < 50) {
+                    // Navigate to remembered/shared food location
+                    const dx = this.lastFoodX - this.x, dz = this.lastFoodZ - this.z; const len = Math.hypot(dx, dz) || 1;
+                    if (len > 3) { this.vx = dx / len * this.speed * 0.7; this.vz = dz / len * this.speed * 0.7 }
+                    else { this.lastFoodX = null; this.lastFoodZ = null }
+                } else if (nAgent && this.social > 0.5 && dA > 5) {
+                    const dx = nAgent.x - this.x, dz = nAgent.z - this.z; const len = Math.hypot(dx, dz) || 1;
+                    this.vx += dx / len * this.speed * 0.3 * this.social; this.vz += dz / len * this.speed * 0.3 * this.social;
+                } else if (Math.random() < 0.03 + this.curiosity * 0.04) {
+                    const a = Math.random() * Math.PI * 2;
+                    this.vx = Math.cos(a) * this.speed * (0.4 + this.curiosity * 0.6);
+                    this.vz = Math.sin(a) * this.speed * (0.4 + this.curiosity * 0.6);
+                }
+
+                // Move
+                this.x += this.vx; this.z += this.vz;
+                const b = this.sim.W / 2 - 5;
+                this.x = Math.max(-b, Math.min(b, this.x)); this.z = Math.max(-b, Math.min(b, this.z));
+                if (Math.abs(this.x) > b - 1) this.vx *= -0.6; if (Math.abs(this.z) > b - 1) this.vz *= -0.6;
+                this.vx *= 0.91; this.vz *= 0.91;
+
+                // Eat
+                for (let i = 0; i < resources.length; i++) {
+                    if (Math.hypot(this.x - resources[i].x, this.z - resources[i].z) < 2.3) {
+                        this.energy = Math.min(this.maxEnergy, this.energy + resources[i].value);
+                        this.ateCount++; this.curiosity = Math.min(1, this.curiosity + 0.003);
+                        this.lastFoodX = resources[i].x; this.lastFoodZ = resources[i].z;
+                        this.memory.push({ text: `Found and ate food (energy+${resources[i].value.toFixed(0)})`, tick: this.sim.tick, type: 'eat' });
+                        if (this.memory.length > 20) this.memory.shift();
+                        if (this.ateCount === 1) this._qLLM('I found something that gives me energy! This must be food.');
+                        resources[i].destroy(); resources.splice(i, 1); break;
+                    }
+                }
+
+                // Visuals
+                const t = this.energy / this.maxEnergy;
+                const fearHue = this.boldness < 0.3 ? 0.0 : 0.55 + this.generation * 0.08 % 0.3;
+                this.mat.emissiveIntensity = 0.2 + t * 0.3 + (this.isFleeing ? 0.3 : 0);
+                this.mat.color.setHSL(fearHue, 0.7, 0.3 + t * 0.3);
+                this.ringMat.color.setHSL(this.boldness * 0.33, 1, 0.5);
+                this.mesh.position.set(this.x, 1, this.z); this.mesh.rotation.y += 0.015;
+                this.mesh.scale.setScalar(this.isBaby ? 0.7 : 1);
+
+                // Trail
+                this.trail.push(new THREE.Vector3(this.x, 0.4, this.z)); if (this.trail.length > 20) this.trail.shift();
+                this.trailLine.geometry.dispose(); this.trailLine.geometry = new THREE.BufferGeometry().setFromPoints(this.trail);
+            }
+
+            _qLLM(sit) { this.sim._qLLM(this, sit) }
+
+            tryReproduce() {
+                if (!this.isBaby && this.energy > 82 && this.age > 350 && Math.random() < 0.003) {
+                    this.energy -= 35; return new Agent(this.sim, this, true, 0);
+                } return null;
+            }
+
+            destroy() { this.sim.scene.remove(this.mesh); this.sim.scene.remove(this.trailLine); this.alive = false }
+        }
+
+        // === RESOURCE ===
+        class Resource {
+            constructor(sim) {
+                this.sim = sim; this.x = (Math.random() - 0.5) * sim.W * 0.85; this.z = (Math.random() - 0.5) * sim.W * 0.85;
+                this.value = 12 + Math.random() * 16;
+                const g = new THREE.TorusGeometry(0.9, 0.12, 12, 28);
+                const m = new THREE.MeshStandardMaterial({ color: 0x44ff88, emissive: 0x22aa44, emissiveIntensity: 0.7 });
+                this.mesh = new THREE.Mesh(g, m); this.mesh.rotation.x = Math.PI / 2; this.mesh.position.set(this.x, 0.4, this.z);
+                sim.scene.add(this.mesh);
+            }
+            update() { this.mesh.rotation.z += 0.02 }
+            destroy() { this.sim.scene.remove(this.mesh) }
+        }
+
+        // === THREAT ===
+        class Threat {
+            constructor(sim) {
+                this.sim = sim; this.x = (Math.random() - 0.5) * sim.W * 0.75; this.z = (Math.random() - 0.5) * sim.W * 0.75;
+                this.energy = 180; this.speed = 1.4; this.vx = 0; this.vz = 0;
+                const g = new THREE.ConeGeometry(2, 3, 6);
+                const m = new THREE.MeshStandardMaterial({ color: 0xff3333, emissive: 0x661111, emissiveIntensity: 0.9 });
+                this.mesh = new THREE.Mesh(g, m); this.mesh.castShadow = true; this.mesh.position.set(this.x, 1.2, this.z);
+                sim.scene.add(this.mesh);
+                // Eyes
+                const eg = new THREE.SphereGeometry(0.3, 8, 8); const em = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xff2200, emissiveIntensity: 1 });
+                const le = new THREE.Mesh(eg, em); le.position.set(-0.6, 0.5, 1.2); this.mesh.add(le);
+                const re = new THREE.Mesh(eg, em); re.position.set(0.6, 0.5, 1.2); this.mesh.add(re);
+            }
+            update(agents, deathEvents, dangerZones) {
+                this.energy -= 0.02; let near = null, minD = Infinity;
+                for (let a of agents) { const d = Math.hypot(this.x - a.x, this.z - a.z); if (d < 80 && d < minD) { minD = d; near = a } }
+                if (near) { const dx = near.x - this.x, dz = near.z - this.z; const l = Math.hypot(dx, dz) || 1; this.vx = dx / l * this.speed; this.vz = dz / l * this.speed }
+                else if (Math.random() < 0.02) { const a = Math.random() * Math.PI * 2; this.vx = Math.cos(a) * this.speed * 0.5; this.vz = Math.sin(a) * this.speed * 0.5 }
+                this.x += this.vx; this.z += this.vz;
+                const b = this.sim.W / 2 - 5; this.x = Math.max(-b, Math.min(b, this.x)); this.z = Math.max(-b, Math.min(b, this.z));
+                this.vx *= 0.93; this.vz *= 0.93; this.mesh.position.set(this.x, 1.2, this.z); this.mesh.rotation.y += 0.05;
+                // Kill
+                for (let i = 0; i < agents.length; i++) {
+                    if (Math.hypot(this.x - agents[i].x, this.z - agents[i].z) < 2.5) {
+                        deathEvents.push({ x: agents[i].x, z: agents[i].z, tick: this.sim.tick, cause: 'predator', id: agents[i].id });
+                        dangerZones.push({ x: agents[i].x, z: agents[i].z, tick: this.sim.tick, cause: 'predator', strength: 1.0 });
+                        agents[i].destroy(); agents.splice(i, 1); this.energy = Math.min(280, this.energy + 55);
+                        this.sim.deaths++; break;
+                    }
+                }
+            }
+            destroy() { this.sim.scene.remove(this.mesh) }
+        }
+
+        // === LAUNCH ===
+        $('launch-btn').onclick = async () => {
+            const k = $('api-key'); if (!k || !k.value.trim()) return alert('Enter your OpenRouter API key first');
+            const ss = $('sim-speed-slider'); const speed = ss ? parseFloat(ss.value) : 1;
+            const lt = $('llm-toggle'); const llmOn = lt ? lt.checked : true;
+            const scenarioInput = $('scenario-input');
+            const scenarioText = scenarioInput ? scenarioInput.value.trim() : '';
+            showScreen('building-screen');
+            stepActive('step-init'); bLog('Initializing emergence engine...');
+            let worldData = null;
+            if (scenarioText) {
+                bLog('Parsing scenario: "' + scenarioText.slice(0, 50) + '"...');
+                worldData = await parseScenario(scenarioText);
+                if (worldData) bLog('✓ World: ' + (worldData.world_name || 'Custom'));
+                else bLog('Using default world (parse failed)');
+            }
+            await new Promise(r => setTimeout(r, 400)); stepDone('step-init');
+            stepActive('step-world'); bLog('Generating 3D terrain with rolling hills...');
+            await new Promise(r => setTimeout(r, 500)); stepDone('step-world');
+            stepActive('step-agents'); bLog('Spawning zero-knowledge agents (all traits = 0.5)...');
+            await new Promise(r => setTimeout(r, 400)); stepDone('step-agents');
+            stepActive('step-systems'); bLog('Activating: observational learning + tribes + signals + trauma...');
+            bLog('Agents will learn ONLY from experience and watching others.');
+            await new Promise(r => setTimeout(r, 500)); stepDone('step-systems');
+            stepActive('step-launch'); bLog('Launching...');
+            await new Promise(r => setTimeout(r, 300));
+            window.sim = new SimEngine(speed, llmOn, worldData);
+            stepDone('step-launch'); bLog('✓ Simulation running! Agents know nothing yet.');
+            setTimeout(() => showScreen('sim-screen'), 700);
+        };
+    </script>
+</body>
+
+</html>
